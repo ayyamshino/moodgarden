@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MoodGarden</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green-dark:  #2d6a4f;
+      --green-mid:   #52b788;
+      --green-light: #b7e4c7;
+      --cream:       #f8f4ef;
+      --text:        #1b1b1b;
+      --muted:       #6b7280;
+      --radius:      12px;
+      --shadow:      0 4px 16px rgba(0,0,0,.08);
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--cream);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem 4rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      font-size: 2.2rem;
+      color: var(--green-dark);
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      color: var(--muted);
+      margin-top: .3rem;
+      font-size: .95rem;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.5rem;
+      width: 100%;
+      max-width: 520px;
+    }
+
+    /* ---- Add form ---- */
+    #add-form {
+      display: flex;
+      gap: .6rem;
+      margin-bottom: 1.4rem;
+    }
+
+    #habit-input {
+      flex: 1;
+      border: 2px solid var(--green-light);
+      border-radius: 8px;
+      padding: .55rem .9rem;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    #habit-input:focus { border-color: var(--green-mid); }
+
+    #add-btn {
+      background: var(--green-dark);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: .55rem 1.1rem;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background .2s;
+    }
+
+    #add-btn:hover { background: var(--green-mid); }
+
+    #error-msg {
+      color: #e63946;
+      font-size: .85rem;
+      margin-top: -.8rem;
+      margin-bottom: .8rem;
+      min-height: 1.1rem;
+    }
+
+    /* ---- Summary ---- */
+    .summary {
+      display: flex;
+      gap: .8rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .summary-chip {
+      flex: 1;
+      background: var(--green-light);
+      border-radius: 8px;
+      text-align: center;
+      padding: .5rem .4rem;
+    }
+
+    .summary-chip span.num {
+      display: block;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--green-dark);
+    }
+
+    .summary-chip span.lbl {
+      font-size: .75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    /* ---- Filter tabs ---- */
+    .filters {
+      display: flex;
+      gap: .4rem;
+      margin-bottom: 1rem;
+    }
+
+    .filter-btn {
+      flex: 1;
+      background: none;
+      border: 2px solid var(--green-light);
+      border-radius: 8px;
+      padding: .4rem;
+      font-size: .9rem;
+      cursor: pointer;
+      color: var(--muted);
+      transition: all .15s;
+    }
+
+    .filter-btn.active,
+    .filter-btn:hover {
+      background: var(--green-dark);
+      border-color: var(--green-dark);
+      color: #fff;
+    }
+
+    /* ---- Habit list ---- */
+    #habit-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: .6rem;
+    }
+
+    .habit-item {
+      display: flex;
+      align-items: center;
+      gap: .8rem;
+      background: var(--cream);
+      border-radius: 10px;
+      padding: .7rem 1rem;
+      transition: opacity .2s;
+    }
+
+    .habit-item.done { opacity: .65; }
+
+    .habit-item input[type="checkbox"] {
+      width: 1.2rem;
+      height: 1.2rem;
+      accent-color: var(--green-dark);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .habit-name {
+      flex: 1;
+      font-size: 1rem;
+    }
+
+    .habit-item.done .habit-name {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 1.5rem 0;
+      font-size: .95rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🌱 MoodGarden</h1>
+    <p>Cultivez vos bonnes habitudes, jour après jour.</p>
+  </header>
+
+  <div class="card">
+    <!-- Add form -->
+    <form id="add-form" novalidate>
+      <input
+        id="habit-input"
+        type="text"
+        placeholder="Nouvelle habitude..."
+        autocomplete="off"
+      />
+      <button id="add-btn" type="submit">Ajouter</button>
+    </form>
+    <p id="error-msg" role="alert" aria-live="polite"></p>
+
+    <!-- Summary -->
+    <div class="summary">
+      <div class="summary-chip">
+        <span class="num" id="sum-total">0</span>
+        <span class="lbl">Total</span>
+      </div>
+      <div class="summary-chip">
+        <span class="num" id="sum-done">0</span>
+        <span class="lbl">Faites</span>
+      </div>
+      <div class="summary-chip">
+        <span class="num" id="sum-active">0</span>
+        <span class="lbl">Actives</span>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters" role="group" aria-label="Filtrer les habitudes">
+      <button class="filter-btn active" data-filter="all">Toutes</button>
+      <button class="filter-btn" data-filter="active">Actives</button>
+      <button class="filter-btn" data-filter="done">Faites</button>
+    </div>
+
+    <!-- List -->
+    <ul id="habit-list" aria-label="Liste des habitudes"></ul>
+  </div>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
