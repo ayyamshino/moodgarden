@@ -3,13 +3,20 @@
  * Dépend uniquement de src/habits.js (logique pure).
  */
 
-import { addHabit, toggleHabit, filterHabits, getSummary } from './habits.js';
+import {
+  addHabit,
+  toggleHabit,
+  filterHabits,
+  getSummary,
+  getStreak,
+  applyDailyReset,
+} from './habits.js';
 
 // ─── Constantes ──────────────────────────────────────────────────────────────
 const STORAGE_KEY = 'moodgarden_habits';
 
 // ─── État en mémoire ─────────────────────────────────────────────────────────
-let habits      = load();
+let habits      = applyDailyReset(load());
 let activeFilter = 'all';
 
 // ─── Sélecteurs DOM ──────────────────────────────────────────────────────────
@@ -27,15 +34,23 @@ function load() {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (h) =>
-        h !== null &&
-        typeof h === 'object' &&
-        typeof h.id === 'string' &&
-        typeof h.name === 'string' &&
-        typeof h.done === 'boolean' &&
-        typeof h.createdAt === 'number',
-    );
+    return parsed
+      .filter(
+        (h) =>
+          h !== null &&
+          typeof h === 'object' &&
+          typeof h.id === 'string' &&
+          typeof h.name === 'string' &&
+          typeof h.done === 'boolean' &&
+          typeof h.createdAt === 'number',
+      )
+      .map((h) => ({
+        ...h,
+        // Normalise les anciennes données sans champs de série.
+        streak: typeof h.streak === 'number' ? h.streak : 0,
+        lastCompletedDate:
+          typeof h.lastCompletedDate === 'string' ? h.lastCompletedDate : null,
+      }));
   } catch {
     return [];
   }
@@ -92,6 +107,17 @@ function render() {
 
     li.appendChild(checkbox);
     li.appendChild(span);
+
+    const streak = getStreak(habit);
+    if (streak > 0) {
+      const badge       = document.createElement('span');
+      badge.className   = 'habit-streak';
+      badge.textContent = `🔥 ${streak}`;
+      badge.title       = `${streak} jour${streak > 1 ? 's' : ''} consécutif${streak > 1 ? 's' : ''}`;
+      badge.setAttribute('aria-label', `Série : ${badge.title}`);
+      li.appendChild(badge);
+    }
+
     habitList.appendChild(li);
   });
 }
